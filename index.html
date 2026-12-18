@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kīlauea Watch">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Kīlauea Watch</title>
+<style>
+:root{--bg:#0d0f14;--card:#171a21;--card2:#1e222b;--line:#2b303b;--text:#f4f1ea;--muted:#9aa2b1;--lava:#ff5a1f;--lava2:#ff8a3d;--yellow:#f5c542;--green:#48d597;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif}
+body{padding:calc(14px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
+a{color:inherit;text-decoration:none}
+.header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
+h1{font-size:28px;letter-spacing:-.7px;margin:0;line-height:1.1}
+.sub{color:var(--muted);font-size:13px;margin-top:4px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--green);border:1px solid #24533f;background:#12241b;padding:6px 10px;border-radius:999px;white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(72,213,151,.6);animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(72,213,151,.6)}70%{box-shadow:0 0 0 8px rgba(72,213,151,0)}100%{box-shadow:0 0 0 0 rgba(72,213,151,0)}}
+.status{background:linear-gradient(150deg,#27170f 0%,#1c1714 55%,#171a21 100%);border:1px solid #4a2a17;border-radius:22px;padding:18px;margin-bottom:14px}
+.status-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.status-label{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:#d7a184;font-weight:700}
+.badge{font-size:12px;font-weight:800;letter-spacing:.7px;padding:6px 10px;border-radius:8px;background:var(--yellow);color:#1a1608}
+.summary{font-size:15px;line-height:1.5;margin:0 0 14px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:#cbb7a9}
+.meta span{background:#2b1b13;border:1px solid #53301c;padding:5px 8px;border-radius:7px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:22px}
+.metric{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.metric .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;font-weight:700}
+.metric .v{font-size:22px;font-weight:800;margin-top:5px;letter-spacing:-.5px}
+.metric .v small{font-size:12px;color:var(--muted);font-weight:600}
+.metric .n{font-size:11px;color:var(--muted);margin-top:3px}
+h2{font-size:16px;margin:24px 0 10px;display:flex;align-items:center;gap:8px}
+h2 .count{font-size:11px;color:var(--muted);font-weight:500}
+.cams{display:grid;gap:9px}
+.cam{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:15px;padding:13px 14px;transition:background .15s}
+.cam:active{background:var(--card2)}
+.cam .num{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#2a1810;border:1px solid #5b321c;color:var(--lava2);font-weight:800;font-size:13px;flex:none}
+.cam .t{font-weight:700;font-size:14px}
+.cam .d{font-size:12px;color:var(--muted);margin-top:2px}
+.cam .arrow{margin-left:auto;color:var(--muted);font-size:20px}
+.links{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.link{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:13px}
+.link .t{font-size:13px;font-weight:700}
+.link .d{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.35}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:14px;background:#12151b;border:1px solid var(--line);padding:13px;border-radius:12px}
+.footer{font-size:11px;color:#737b8a;text-align:center;margin-top:26px;line-height:1.5}
+@media(min-width:540px){.cams{grid-template-columns:1fr 1fr 1fr}.cams .cam{flex-direction:column;text-align:center;align-items:center}.cams .arrow{display:none}}
+
+.player{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:10px}
+.cam-tabs{display:flex;gap:6px;padding:9px;background:#12151b}
+.cam-tabs button{flex:1;appearance:none;border:1px solid var(--line);background:#1b1f27;color:var(--muted);font:700 12px -apple-system,BlinkMacSystemFont,sans-serif;padding:9px 8px;border-radius:9px}
+.cam-tabs button.active{background:var(--lava);border-color:var(--lava);color:#fff}
+.frame-wrap{position:relative;width:100%;aspect-ratio:16/9;background:#000}
+.frame-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.player-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px;font-size:12px;color:var(--muted)}
+.player-foot a{color:var(--lava2);font-weight:700;white-space:nowrap}
+
+.outlook{background:linear-gradient(160deg,#1b2415 0%,#151a12 60%,#171a21 100%);border:1px solid #3e5128;border-radius:20px;padding:17px;margin:4px 0 14px}
+.outlook-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.outlook-k{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#b8cf8d;font-weight:800}
+.outlook-v{font-size:30px;font-weight:850;letter-spacing:-1px;margin-top:3px;color:#b8e26a}
+.outlook-p{text-align:right}
+.outlook-p .p{font-size:24px;font-weight:850;color:#f4f1ea}
+.outlook-p .pl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px}
+.outlook p{font-size:12.5px;line-height:1.5;color:#c9cec0;margin:11px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:10.5px;color:#c8d4b5;background:#202a18;border:1px solid #3e5128;padding:5px 7px;border-radius:6px}
+.warn{font-size:10.5px;color:#a9a08e;margin-top:11px;line-height:1.45}
+.refresh{font-size:10px;color:var(--muted);font-weight:500}
+
+.metric{position:relative;padding-right:14px}
+.info{position:absolute;top:8px;right:8px;width:19px;height:19px;border-radius:50%;border:1px solid #3a414e;background:#202530;color:#aeb7c6;font:700 11px/1 -apple-system,BlinkMacSystemFont,sans-serif;display:grid;place-items:center;padding:0;cursor:pointer}
+.info:active{background:#2b3240}
+.metric.open{border-color:#53627a;background:#1b2029}
+.tip{display:none;font-size:11.5px;line-height:1.45;color:#b9c2d1;border-top:1px solid var(--line);margin-top:10px;padding-top:9px}
+.metric.open .tip{display:block}
+.stamp{font-size:11px;color:var(--muted);margin:-4px 0 9px;line-height:1.4}
+</style>
+</head>
+<body>
+<div class="header">
+  <div>
+    <h1>Kīlauea Watch</h1>
+    <div class="sub">Summit eruption &amp; deformation dashboard</div>
+  </div>
+  <div class="live"><span class="dot"></span>USGS LIVE</div>
+</div>
+
+<section class="status">
+  <div class="status-top">
+    <div class="status-label">Current volcano status</div>
+    <div class="badge" id="alertBadge">—</div>
+  </div>
+  <p class="summary" id="summaryText">Loading latest HVO update…</p>
+  <div class="meta" id="metaRow"><span>Loading…</span></div>
+</section>
+
+<h2>Monitoring snapshot</h2>
+<div class="stamp" id="dataStamp">Loading live data…</div>
+<div class="grid">
+  <div class="metric"><div class="k">UWD tilt · 24 h</div><div class="v"><span id="tilt24">—</span> <small>µrad</small></div><div class="n" id="tilt24n">Tilt direction</div></div>
+  <div class="metric"><div class="k">UWD since episode</div><div class="v"><span id="tiltTotal">—</span> <small>µrad</small></div><div class="n" id="tiltTotalN">Since last episode</div></div>
+  <div class="metric"><div class="k">Alert level</div><div class="v" style="color:var(--yellow);font-size:19px"><span id="alertLevel">—</span></div><div class="n">HVO / USGS</div></div>
+  <div class="metric"><div class="k">Aviation color</div><div class="v" style="color:var(--yellow);font-size:19px"><span id="colorCode">—</span></div><div class="n" id="colorN">Aviation</div></div>
+  <div class="metric"><div class="k">M1+ quakes · 24 h</div><div class="v" id="eqCount">—</div><div class="n">Summit region</div></div>
+  <div class="metric"><div class="k">Largest quake · 24 h</div><div class="v" id="eqMax">—</div><div class="n" id="eqMaxPlace">USGS catalog</div></div>
+  <div class="metric"><div class="k">SO₂ · pause baseline</div><div class="v" style="font-size:17px"><span id="so2">—</span> <small id="so2u">t/d</small></div><div class="n">Reported by HVO</div></div>
+  <div class="metric"><div class="k">Tremor</div><div class="v" style="font-size:17px"><span id="tremor">—</span></div><div class="n" id="tremorN">Seismic</div></div>
+</div>
+
+<section class="outlook">
+  <div class="outlook-top">
+    <div><div class="outlook-k">Experimental 24-hour outlook</div><div class="outlook-v" id="outLevel">—</div></div>
+    <div class="outlook-p"><div class="p" id="probRange">—</div><div class="pl">next 24 h</div></div>
+  </div>
+  <p id="outText">Calculating from live HVO data…</p>
+  <div class="chips" id="outChips"></div>
+  <div class="warn">Computed live from the latest HVO forecast window, tilt, and quake counts. Not a USGS forecast; do not use for safety decisions.</div>
+</section>
+
+
+<h2>Live summit stream <span class="count">official USGS YouTube</span></h2>
+<div class="player">
+  <div class="cam-tabs">
+    <button class="active" data-video="HggWKlZv9yk" data-label="V1 · West rim">V1 · West</button>
+    <button data-video="JH8npQ8FhjA" data-label="V2 · East rim">V2 · East</button>
+    <button data-video="gXKuUyKt8mc" data-label="V3 · South rim">V3 · South</button>
+  </div>
+  <div class="frame-wrap">
+    <iframe id="liveFrame" src="https://www.youtube.com/embed/HggWKlZv9yk?autoplay=1&mute=1&playsinline=1&rel=0" title="USGS Kilauea live stream" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+  </div>
+  <div class="player-foot">
+    <span id="camLabel">V1 · West rim</span>
+    <a id="openCam" href="https://url.usgs.gov/v1cam" target="_blank" rel="noopener">Open in YouTube ›</a>
+  </div>
+</div>
+<p class="note" style="margin-top:0">Starts muted so iPhone allows autoplay—tap the speaker icon in the player for sound. If USGS rotates a stream and the player says unavailable, use “Open in YouTube.”</p>
+
+<h2>Kīlauea webcams <span class="count">3 official USGS views</span></h2>
+<div class="cams">
+  <a class="cam" href="https://volcanoes.usgs.gov/observatories/hvo/cams/panorama.php?cam=V1cam" target="_blank" rel="noopener">
+    <div class="num">V1</div><div><div class="t">West crater rim</div><div class="d">Halemaʻumaʻu · NW rim</div></div><div class="arrow">›</div>
+  </a>
+  <a class="cam" href="https://volcanoes.usgs.gov/observatories/hvo/cams/panorama.php?cam=V2cam" target="_blank" rel="noopener">
+    <div class="num">V2</div><div><div class="t">East crater rim</div><div class="d">Halemaʻumaʻu · NE rim</div></div><div class="arrow">›</div>
+  </a>
+  <a class="cam" href="https://volcanoes.usgs.gov/observatories/hvo/cams/panorama.php?cam=V3cam" target="_blank" rel="noopener">
+    <div class="num">V3</div><div><div class="t">South crater rim</div><div class="d">Halemaʻumaʻu · S rim</div></div><div class="arrow">›</div>
+  </a>
+</div>
+
+<h2>UWD tilt plots</h2>
+<div class="links">
+  <a class="link" href="https://www.usgs.gov/media/images/electronic-tilt-kilauea-summit-past-2-days" target="_blank" rel="noopener"><div class="t">Past 2 days</div><div class="d">Short-term inflation / deflation</div></a>
+  <a class="link" href="https://www.usgs.gov/media/images/electronic-tilt-kilauea-summit-past-week" target="_blank" rel="noopener"><div class="t">Past week</div><div class="d">Latest week of tilt</div></a>
+  <a class="link" href="https://www.usgs.gov/media/images/electronic-tilt-kilauea-summit-and-east-rift-zone-past-three-months" target="_blank" rel="noopener"><div class="t">Past 3 months</div><div class="d">Longer deformation trend</div></a>
+  <a class="link" href="https://www.usgs.gov/media/images/electronic-tilt-kilauea-summit-past-year" target="_blank" rel="noopener"><div class="t">Past year</div><div class="d">Annual context</div></a>
+</div>
+
+<h2>All monitoring data</h2>
+<div class="links">
+  <a class="link" href="https://www.usgs.gov/volcanoes/kilauea/science/monitoring-data-kilauea" target="_blank" rel="noopener"><div class="t">Monitoring dashboard</div><div class="d">Tilt, GPS, earthquakes, gas</div></a>
+  <a class="link" href="https://www.usgs.gov/volcanoes/kilauea/volcano-updates" target="_blank" rel="noopener"><div class="t">Volcano updates</div><div class="d">Daily HVO status reports</div></a>
+  <a class="link" href="https://www.usgs.gov/volcanoes/kilauea/science/past-week-monitoring-data-kilauea" target="_blank" rel="noopener"><div class="t">Past week data</div><div class="d">Crater floor, seismicity, deformation</div></a>
+  <a class="link" href="https://www.usgs.gov/volcanoes/kilauea/webcams" target="_blank" rel="noopener"><div class="t">All webcams</div><div class="d">Summit and East Rift Zone</div></a>
+</div>
+
+<div class="note">Tilt is measured in microradians (µrad). Positive UWD tilt generally means inflation of the summit magma reservoir; sharp negative tilt often accompanies eruption onset. Webcams can be dark at night when there is no incandescence.</div>
+
+<div class="footer">Unofficial viewer for public USGS Hawaiian Volcano Observatory data.<br>Data and imagery © USGS. Not affiliated with USGS.</div>
+
+<script>
+
+const frame = document.getElementById('liveFrame');
+const label = document.getElementById('camLabel');
+const openCam = document.getElementById('openCam');
+const urls = {HggWKlZv9yk:'https://url.usgs.gov/v1cam', JH8npQ8FhjA:'https://url.usgs.gov/v2cam', gXKuUyKt8mc:'https://url.usgs.gov/v3cam'};
+document.querySelectorAll('.cam-tabs button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.cam-tabs button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const id = btn.dataset.video;
+    frame.src = `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&playsinline=1&rel=0`;
+    label.textContent = btn.dataset.label;
+    openCam.href = urls[id];
+  });
+});
+
+
+
+const $ = id => document.getElementById(id);
+const set = (id, v) => { const el=$(id); if(el) el.textContent = (v==null||v==='') ? '—' : v; };
+const fmtTime = d => d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+const state = {notice:null, quakes:null, quakeTime:null, source:''};
+const MONTHS = {jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,sept:8,oct:9,nov:10,dec:11};
+const NOTICE_URLS = [
+  'https://volcanoes.usgs.gov/hans-public/api/volcano/newestForVolcano/332010',
+  'https://volcanoes.usgs.gov/vsc/api/volcanoApi/elevated'
+];
+const toText = html => new DOMParser().parseFromString(html || '', 'text/html').body.textContent.replace(/\s+/g,' ').trim();
+
+function parseNotice(text, extra){
+  const o = {};
+  let m;
+  if((m = text.match(/Current Volcano Alert Level:\s*([A-Z]+)/i))) o.alertLevel = m[1].toUpperCase();
+  if((m = text.match(/Aviation Color Code:\s*([A-Z]+)/i))) o.colorCode = m[1].toUpperCase();
+  if((m = text.match(/([\d.]+)\s*microradians?\s*of\s*(inflationary|deflationary)\s*tilt\s*in\s*the\s*past\s*24\s*hours/i))){
+    o.tilt24h = (m[2].toLowerCase()==='inflationary'?'+':'−') + m[1]; o.tilt24Dir = m[2].toLowerCase()==='inflationary'?'Inflationary':'Deflationary';
+  } else if((m = text.match(/(?:UWD|U[ēe]kahuna)[^.]{0,80}?(?:recorded|measured)\s*(?:about\s*)?([\d.]+)\s*microradians?\s*of\s*(inflationary|deflationary)/i))){
+    o.tilt24h = (m[2].toLowerCase()==='inflationary'?'+':'−') + m[1]; o.tilt24Dir = m[2][0].toUpperCase()+m[2].slice(1).toLowerCase();
+  }
+  if((m = text.match(/total\s*of\s*([\d.]+)\s*microradians?/i))) o.tiltTotal = '+' + m[1];
+  if((m = text.match(/([\d.]+)\s*microradians?\s*of\s*deflationary\s*tilt\s*during\s*episode\s*(\d+)/i))) { o.deflation = m[1]; o.episode = m[2]; }
+  if((m = text.match(/SO.{0,3}2?.{0,40}?(?:emission|rate)[^.]{0,80}?([\d,]+(?:\.\d+)?)\s*(?:t\/d|tonnes?(?:\s*per\s*day)?|tons?(?:\s*per\s*day)?)/i)) || (m = text.match(/([\d,]+(?:\.\d+)?)\s*(?:t\/d|tonnes\s*per\s*day)/i))) o.so2 = m[1];
+  const tr = text.match(/[^.]*\btremor\b[^.]*\./i);
+  if(tr){
+    const s = tr[0].toLowerCase();
+    o.tremor = /low[- ]frequency/.test(s) ? 'Low-frequency' : /elevated/.test(s) ? 'Elevated' : /(low|weak|minimal|background)/.test(s) ? 'Low' : /(strong|high)/.test(s) ? 'High' : 'Reported';
+    o.tremorSentence = tr[0].trim();
+  }
+  if((m = text.match(/Summary:\s*(.{20,600}?)(?=\s(?:Current|Overview|Recent|Hazard)|$)/i))) o.summary = m[1].trim();
+  const ep = text.match(/episode\s*(\d+)\s*(?:ended|concluded|paused|fountaining)/i);
+  if(ep && !o.episode) o.episode = ep[1];
+  const w = text.match(/between\s+([A-Za-z]+)\.?\s+(\d{1,2})(?:\s*(?:and|to|-|–)\s*(?:([A-Za-z]+)\.?\s+)?(\d{1,2}))/i);
+  if(w){
+    const y = new Date().getFullYear();
+    const m1 = MONTHS[w[1].slice(0,4).toLowerCase()] ?? MONTHS[w[1].slice(0,3).toLowerCase()];
+    const m2 = w[3] ? (MONTHS[w[3].slice(0,4).toLowerCase()] ?? MONTHS[w[3].slice(0,3).toLowerCase()]) : m1;
+    if(m1!=null && m2!=null){
+      o.winStart = new Date(Date.UTC(y,m1,+w[2],10,0,0)).toISOString();
+      o.winEnd = new Date(Date.UTC(y,m2,+w[4]+1,9,59,0)).toISOString();
+      o.winLabel = `${w[1]} ${w[2]}–${w[3]?w[3]+' ':''}${w[4]}`;
+    }
+  }
+  return Object.assign(o, extra||{});
+}
+
+function extractNotices(json){
+  const arr = Array.isArray(json) ? json : (json.notices || json.data || [json]);
+  return arr.filter(Boolean);
+}
+
+async function loadHVO(){
+  for(const url of NOTICE_URLS){
+    try{
+      const r = await fetch(url, {cache:'no-store'});
+      if(!r.ok) continue;
+      const items = extractNotices(await r.json());
+      const k = items.filter(n => String(n.vnum||'')==='332010' || /kilauea/i.test(n.vName||'') || /hvo/i.test(n.obs||'') || n.noticeSections)
+                     .sort((a,b)=> String(b.noticeId||b.sentUtc||'').localeCompare(String(a.noticeId||a.sentUtc||'')))[0];
+      if(!k) continue;
+      const sec = (k.noticeSections||[]).find(s=>/kilauea/i.test(s.vName||'')) || (k.noticeSections||[])[0] || {};
+      const html = k.noticeHtml || sec.sectionHtml || '';
+      const text = toText(html) || (k.noticeSynopsis||'');
+      const syn = sec.synopsis || k.noticeSynopsis || '';
+      const stamp = text.match(/(\w+day,\s+\w+\s+\d{1,2},\s+\d{4},\s+\d{1,2}:\d{2}\s*[AP]M\s*HST)/i);
+      const parsed = parseNotice(text, {
+        alertLevel: sec.alertLevel || k.alertLevel || k.noticeHighestAlertLevel,
+        colorCode: sec.colorCode || k.colorCode || k.noticeHighestColorCode,
+        updatedLabel: stamp ? stamp[1] : (k.sentUtc || ''),
+        noticeId: k.noticeId
+      });
+      if(syn && !parsed.summary) parsed.summary = syn.replace(/^HVO Kilauea\s+\S+\s*-\s*/i,'');
+      state.notice = parsed; state.source = 'USGS HANS live';
+      return;
+    }catch(e){}
+  }
+  try{
+    const r = await fetch('data.json?t='+Date.now(), {cache:'no-store'});
+    if(r.ok){ state.notice = await r.json(); state.source = 'saved snapshot'; }
+  }catch(e){}
+}
+
+async function loadQuakes(){
+  const end = new Date(), start = new Date(end.getTime()-24*3600*1000);
+  const url = `https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=${start.toISOString()}&endtime=${end.toISOString()}&minlatitude=19.15&maxlatitude=19.55&minlongitude=-155.45&maxlongitude=-155.05&minmagnitude=1&orderby=magnitude`;
+  try{
+    const j = await (await fetch(url, {cache:'no-store'})).json();
+    state.quakes = j.features; state.quakeTime = end;
+  }catch(e){ state.quakes = null; }
+}
+
+function outlook(){
+  const n = state.notice || {}, q = state.quakes, now = Date.now();
+  let lo=null, hi=null, why=[];
+  if(n.winStart && n.winEnd){
+    const s=Date.parse(n.winStart), e=Date.parse(n.winEnd), day=864e5;
+    if(now < s){
+      const d=(s-now)/day;
+      lo = d<1?10:d<2?4:2; hi = d<1?25:d<2?10:6;
+      why.push(`HVO window ${n.winLabel} starts in ${d.toFixed(1)} days`);
+    } else if(now <= e){
+      const rem=Math.max((e-now)/day,0.25);
+      const p=Math.min(0.85, 1/rem*0.9);
+      lo=Math.round(p*100*0.7); hi=Math.min(90,Math.round(p*100*1.15));
+      why.push(`Inside HVO forecast window ${n.winLabel}`);
+    } else {
+      lo=30; hi=50; why.push(`Past HVO window ${n.winLabel}; episode overdue`);
+    }
+  } else {
+    lo=5; hi=10; why.push('No explicit HVO forecast window in latest update');
+  }
+  if(n.tiltTotal){ why.push(`UWD ${n.tiltTotal} µrad since last episode`); }
+  if(q){
+    const c=q.length; why.push(`${c} M1+ quakes in 24 h`);
+    if(c>80){ lo+=3; hi+=5; }
+  }
+  if(/WATCH|WARNING/i.test(n.alertLevel||'')){ lo=Math.max(lo,40); hi=Math.max(hi,70); why.push(`Alert level ${n.alertLevel}`); }
+  hi=Math.min(95,hi); lo=Math.min(lo,hi);
+  const mid=(lo+hi)/2;
+  const lvl = mid<12?'LOW':mid<35?'MODERATE':mid<65?'ELEVATED':'HIGH';
+  set('outLevel', lvl); set('probRange', `${lo}–${hi}%`);
+  $('outText').textContent = n.summary ? n.summary : 'Latest HVO text unavailable.';
+  $('outChips').innerHTML = why.map(w=>`<span class="chip">${w}</span>`).join('');
+}
+
+function render(){
+  const n = state.notice || {};
+  set('tilt24', n.tilt24h); set('tiltTotal', n.tiltTotal);
+  set('tilt24n', n.tilt24Dir || 'Tilt direction');
+  set('alertLevel', n.alertLevel); set('alertBadge', n.alertLevel); set('colorCode', n.colorCode);
+  set('so2', n.so2); set('tremor', n.tremor);
+  $('so2u').style.display = n.so2 ? '' : 'none';
+  if(n.tremorSentence) $('tremorN').textContent = n.tremorSentence.slice(0,70);
+  $('summaryText').textContent = n.summary || 'HVO summary unavailable right now.';
+  const mr = [];
+  if(n.colorCode) mr.push(`Aviation: ${n.colorCode}`);
+  if(n.updatedLabel) mr.push(`Updated ${n.updatedLabel}`);
+  if(n.episode) mr.push(`Episode ${n.episode}`);
+  $('metaRow').innerHTML = mr.map(x=>`<span>${x}</span>`).join('') || '<span>No data</span>';
+  const q = state.quakes;
+  if(q){
+    set('eqCount', q.length);
+    if(q.length){ set('eqMax', 'M'+q[0].properties.mag.toFixed(1)); set('eqMaxPlace', q[0].properties.place||'Summit region'); }
+    else { set('eqMax','None'); set('eqMaxPlace','No M1+ events'); }
+  } else { set('eqCount'); set('eqMax'); set('eqMaxPlace','Feed unavailable'); }
+  const col = {YELLOW:'var(--yellow)',ORANGE:'#ff9f43',RED:'#ff4d4d',GREEN:'var(--green)'}[n.colorCode];
+  if(col) $('colorCode').style.color = col;
+  $('dataStamp').textContent = `HVO: ${n.updatedLabel||'unknown'} (${state.source||'no source'}) · quakes: ${state.quakeTime?fmtTime(state.quakeTime):'unavailable'} · checked ${fmtTime(new Date())}`;
+  outlook();
+}
+
+async function refresh(){
+  $('dataStamp').textContent = 'Refreshing…';
+  await Promise.all([loadHVO(), loadQuakes()]);
+  render();
+}
+refresh();
+setInterval(refresh, 10*60*1000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden) refresh(); });
+
+const explanations = {
+  'UWD tilt · 24 h': 'Change in ground inclination at the Uēkahuna (UWD) tiltmeter over the past 24 hours, measured in microradians. Positive values mean the ground is tilting away from the summit caldera, which usually indicates inflation of the magma reservoir beneath Halemaʻumaʻu.',
+  'UWD since episode': 'Total inflationary tilt recovered at UWD since the most recent fountaining episode ended. A rising total means pressure is rebuilding in the summit magma system. A sudden drop often marks the start of an eruption.',
+  'Alert level': 'USGS volcano alert level: NORMAL, ADVISORY, WATCH, or WARNING. ADVISORY means the volcano is exhibiting signs of elevated unrest. WATCH means an eruption is possible or underway with limited hazards. WARNING means a hazardous eruption is imminent or occurring.',
+  'Aviation color': 'Aviation Color Code used for aircraft: GREEN (no threat), YELLOW (elevated unrest), ORANGE (eruption possible with little ash), or RED (significant ash emission expected). ',
+  'M1+ quakes · 24 h': 'Number of earthquakes of magnitude 1.0 or greater in the Kīlauea summit region during the past 24 hours, from the USGS earthquake catalog. Clusters or swarms can indicate magma or fluid movement, but many small events are normal background seismicity.',
+  'Largest quake · 24 h': 'The strongest earthquake recorded in the summit region over the past 24 hours, with its magnitude and location. Magnitude is logarithmic: M2 is 10 times stronger than M1, and M3 is 100 times stronger.',
+  'SO₂ · pause baseline': 'Sulfur dioxide emission rate from Halemaʻumaʻu, in tonnes per day. Shown only when HVO's latest update reports a value. Rising SO₂ can accompany fresh magma reaching the surface.',
+  'Tremor': 'Continuous seismic vibration caused by fluid movement, gas, or magma beneath the surface. Low-frequency tremor bursts are often seen as the summit pressurizes before a new fountaining episode, but they do not by themselves mean an eruption is imminent.'
+};
+document.querySelectorAll('.metric').forEach(card => {
+  const key = card.querySelector('.k')?.textContent.trim();
+  const text = explanations[key];
+  if (!text) return;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'info';
+  btn.textContent = 'i';
+  btn.title = text;
+  btn.setAttribute('aria-label', 'Explain ' + key);
+  const tip = document.createElement('div');
+  tip.className = 'tip';
+  tip.textContent = text;
+  card.append(btn, tip);
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    document.querySelectorAll('.metric.open').forEach(c => { if (c !== card) c.classList.remove('open'); });
+    card.classList.toggle('open');
+  });
+});
+document.addEventListener('click', () => document.querySelectorAll('.metric.open').forEach(c => c.classList.remove('open')));
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
