@@ -289,6 +289,7 @@ async function loadQuakes(){
 function outlook(){
   const n = state.notice || {}, q = state.quakes, now = Date.now();
   let lo=null, hi=null, why=[];
+  if(n.windowLabel && !n.winLabel) why.push('HVO window ' + n.windowLabel);
   if(n.winStart && n.winEnd){
     const s=Date.parse(n.winStart), e=Date.parse(n.winEnd), day=864e5;
     if(now < s){
@@ -304,8 +305,16 @@ function outlook(){
       lo=30; hi=50; why.push(`Past HVO window ${n.winLabel}; episode overdue`);
     }
   } else {
-    lo=5; hi=10; why.push('No explicit HVO forecast window in latest update');
+    let b = 3;
+    const t = parseFloat(String(n.tilt24h||'').replace('−','-')) || 0;
+    if(t > 0) b += Math.min(4, t * 0.8);
+    if(/ADVISORY/i.test(n.alertLevel||'')) b += 2;
+    if(/WATCH/i.test(n.alertLevel||'')) b += 15;
+    if(n.forecastText) b += 2;
+    lo=Math.round(b); hi=Math.round(b+5);
+    why.push(n.forecastText ? n.forecastText.slice(0,120) : 'Derived from live tilt and alert level');
   }
+  if(n.forecastText) why.push(n.forecastText.slice(0,120));
   if(n.tiltTotal){ why.push(`UWD ${n.tiltTotal} µrad since last episode`); }
   if(q){
     const c=q.length; why.push(`${c} M1+ quakes in 24 h`);
@@ -346,9 +355,23 @@ function render(){
   outlook();
 }
 
+async function loadServer(){
+  try{
+    const r = await fetch('/.netlify/functions/data?t=' + Date.now(), {cache:'no-store'});
+    if(!r.ok) throw new Error('function ' + r.status);
+    const d = await r.json();
+    state.notice = d;
+    state.source = d.source || 'live function';
+    state.quakes = Array.isArray(d.quakes) ? d.quakes.map(q => ({properties:{mag:q.mag, place:q.place}})) : null;
+    state.quakeTime = d.quakeTime ? new Date(d.quakeTime) : null;
+    if(d.warnings && d.source === 'unavailable') throw new Error('no HVO data');
+    return true;
+  }catch(e){ return false; }
+}
 async function refresh(){
-  $('dataStamp').textContent = 'Refreshing…';
-  await Promise.all([loadHVO(), loadQuakes()]);
+  $('dataStamp').textContent = 'Refreshing live data…';
+  const ok = await loadServer();
+  if(!ok){ await Promise.all([loadHVO(), loadQuakes()]); state.source = state.source || 'fallback'; }
   render();
 }
 refresh();
@@ -362,7 +385,7 @@ const explanations = {
   'Aviation color': 'Aviation Color Code used for aircraft: GREEN (no threat), YELLOW (elevated unrest), ORANGE (eruption possible with little ash), or RED (significant ash emission expected). ',
   'M1+ quakes · 24 h': 'Number of earthquakes of magnitude 1.0 or greater in the Kīlauea summit region during the past 24 hours, from the USGS earthquake catalog. Clusters or swarms can indicate magma or fluid movement, but many small events are normal background seismicity.',
   'Largest quake · 24 h': 'The strongest earthquake recorded in the summit region over the past 24 hours, with its magnitude and location. Magnitude is logarithmic: M2 is 10 times stronger than M1, and M3 is 100 times stronger.',
-  'SO₂ · pause baseline': 'Sulfur dioxide emission rate from Halemaʻumaʻu, in tonnes per day. Shown only when HVO's latest update reports a value. Rising SO₂ can accompany fresh magma reaching the surface.',
+  'SO₂ · pause baseline': 'Sulfur dioxide emission rate from Halemaʻumaʻu, in tonnes per day. Shown only when the latest HVO update reports a value. Rising SO₂ can accompany fresh magma reaching the surface.',
   'Tremor': 'Continuous seismic vibration caused by fluid movement, gas, or magma beneath the surface. Low-frequency tremor bursts are often seen as the summit pressurizes before a new fountaining episode, but they do not by themselves mean an eruption is imminent.'
 };
 document.querySelectorAll('.metric').forEach(card => {

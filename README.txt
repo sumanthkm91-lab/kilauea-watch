@@ -52,3 +52,22 @@ After uploading to GitHub:
 3. Actions tab -> "Update Kilauea data" -> Run workflow.
 
 If Actions is not enabled, edit data.json manually after each HVO update.
+
+
+LIVE DATA ON NETLIFY
+====================
+The app calls /.netlify/functions/data. That function runs on Netlify's server,
+fetches the USGS Kilauea update page and the USGS earthquake catalog, parses the
+values, and returns JSON. Because the request comes from Netlify's server rather
+than your phone, browser CORS restrictions do not apply.
+
+Deploy:
+1. Push this folder to GitHub (files at repository root).
+2. Netlify -> Add new site -> Import an existing project -> GitHub -> select repo.
+3. Build command: leave empty. Publish directory: .
+4. Deploy. Netlify automatically detects netlify/functions.
+
+If the function fails, the app falls back to data.json and shows "fallback" in
+the timestamp line. Check Netlify -> Functions -> data -> logs for the error.
+
+No GitHub Actions or manual data edits are required.
